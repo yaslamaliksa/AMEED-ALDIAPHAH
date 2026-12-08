@@ -2,6 +2,34 @@
 const $ = (selector) => document.querySelector(selector);
 const app = $('#app');
 const dialog = $('#dialog');
+const feedback = $('#feedback');
+let feedbackTimer;
+function showFeedback(success, message) {
+ clearTimeout(feedbackTimer);
+ if (feedback.matches(':popover-open')) feedback.hidePopover();
+ feedback.dataset.result = success ? 'success' : 'error';
+ feedback.querySelector('path').setAttribute('d', success ? 'M6 12l4 4 8-8' : 'M7 7l10 10M17 7L7 17');
+ feedback.hidden = false;
+ feedback.showPopover?.();
+ feedback.querySelector('span').textContent = message;
+ feedbackTimer = setTimeout(() => {
+  if (feedback.matches(':popover-open')) feedback.hidePopover();
+  feedback.hidden = true;
+ }, 3500);
+}
+document.addEventListener('invalid', ({target}) => {
+ const form = target.form;
+ if (!form || !['itemForm','localOrderForm','orderForm'].includes(form.id)) return;
+ if (form.querySelector(':invalid') !== target) return;
+ const messages = {
+  qty:'اختر كمية من ١ إلى ٢٠.',
+  phone:'أدخل رقم الجوال للمتابعة.',
+  table:'اختر رقم الطاولة للمتابعة.',
+  pay:'اختر طريقة الدفع للمتابعة.',
+  returnsPolicy:'وافق على سياسة الاسترجاع للمتابعة.'
+ };
+ if (messages[target.name]) showFeedback(false, messages[target.name]);
+}, true);
 const money = (value) => new Intl.NumberFormat('ar-SA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value) + ' ر.س';
 const number = (value) => new Intl.NumberFormat('ar-SA').format(value);
 const center = [28.3998,36.5715];
@@ -85,7 +113,7 @@ function setScreen(screen) {
  window.scrollTo(0,0);
 }
 function home() {
- return '<section class="hero"><div><span class="eyebrow">قائمة الطعام</span><h1>عميد <strong>الضيافة</strong></h1><p>يجملك عند ضيوفك</p></div></section><div class="intro"><h2>كيف تحب تطلب؟</h2></div><div class="choices"><button class="choice" data-action="mode" data-value="local">'+icon('local')+'<span><strong>المنيو المحلي</strong><small>اطلب لِطاولتك داخل المطعم</small></span></button><button class="choice" data-action="mode" data-value="delivery">'+icon('delivery')+'<span><strong>المنيو الخارجي</strong><small>اطلب التوصيل داخل تبوك</small></span></button></div>';
+ return '<section class="hero"><svg class="hero-emblem" viewBox="0 0 803 546" aria-hidden="true" focusable="false"><defs><filter id="logo-engraving" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 .16  0 0 0 0 .035  0 0 0 0 .06  0 0 -3 0 1.95"/></filter></defs><image href="brand.webp" width="803" height="546" filter="url(#logo-engraving)"/></svg><div><span class="eyebrow">قائمة الطعام</span><h1>عميد <strong>الضيافة</strong></h1><p>يجملك عند ضيوفك</p></div></section><div class="intro"><h2>كيف تحب تطلب؟</h2></div><div class="choices"><button class="choice" data-action="mode" data-value="local">'+icon('local')+'<span><strong>المنيو المحلي</strong><small>اطلب لِطاولتك داخل المطعم</small></span></button><button class="choice" data-action="mode" data-value="delivery">'+icon('delivery')+'<span><strong>المنيو الخارجي</strong><small>اطلب التوصيل داخل تبوك</small></span></button></div>';
 }
 function normalizeSearch(text) {
  return text.toLowerCase().normalize('NFKC').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').trim();
@@ -128,6 +156,7 @@ function showItem(id) {
   dialog.close();
   render();
   $('#cart').focus();
+  showFeedback(true,'أُضيف الصنف إلى السلة.');
  });
  refresh();
  dialog.showModal();
@@ -146,7 +175,7 @@ function checkout() {
  const delivery=state.mode==='delivery';
  if(!delivery) return localCheckout();
  const mapFields='<div id="map" class="map" aria-label="خريطة تحديد موقع التوصيل"></div><div class="actions"><button type="button" data-action="geo">استخدم موقعي</button><button type="button" data-action="sample">جرّب موقعاً في تبوك</button></div><div class="coord"><label class="field">خط العرض<input id="lat" type="number" step="any" placeholder="28.41"></label><label class="field">خط الطول<input id="lng" type="number" step="any" placeholder="36.59"></label></div><button type="button" data-action="pin">اعتماد الإحداثيات</button><p class="hint">نطاق تجريبي داخل مدينة تبوك. الرسوم ١٥ ر.س لكل كيلومتر بخط مستقيم، من نقطة مطعم افتراضية.</p><p id="locationState" role="status" class="notice"></p>';
- return subhead('إتمام طلب التوصيل','menu','القائمة')+'<div class="checkout"><section class="panel"><form id="orderForm"><h2>بيانات المستلم</h2><label class="field">رقم واتساب المستلم<input name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="22" required placeholder="05XXXXXXXX" value="'+esc(deliveryPhone)+'"></label><p id="deliveryPhoneError" class="error" role="status"></p><h2>موقع التوصيل</h2>'+mapFields+returnsPolicy()+'<fieldset id="deliveryPayment" '+(returnsAccepted?'':'hidden disabled')+'><legend>طريقة الدفع</legend>'+Object.entries(paymentNames).map(([key,label])=>'<label><input type="radio" name="pay" value="'+key+'" '+(state.pay===key?'checked':'')+'>'+label+'</label>').join('')+'</fieldset><p class="hint" id="paymentHint" '+(returnsAccepted?'':'hidden')+'></p><button class="primary" type="submit" id="reviewDelivery" '+(returnsAccepted?'':'hidden disabled')+'>راجع الفاتورة</button></form></section>'+summary()+'</div>';
+ return subhead('إتمام طلب التوصيل','menu','القائمة')+'<div class="checkout"><section class="panel"><form id="orderForm"><h2>بيانات المستلم</h2><label class="field">رقم واتساب المستلم<input name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="22" required placeholder="05XXXXXXXX" value="'+esc(deliveryPhone)+'"></label><p id="deliveryPhoneError" class="error" role="status"></p><h2>موقع التوصيل</h2>'+mapFields+returnsPolicy()+'<fieldset id="deliveryPayment" '+(returnsAccepted?'':'hidden disabled')+'><legend>طريقة الدفع</legend>'+Object.entries(paymentNames).map(([key,label])=>'<label><input type="radio" name="pay" value="'+key+'" '+(state.pay===key?'checked':'')+'>'+label+'</label>').join('')+'</fieldset><p class="hint" id="paymentHint" '+(returnsAccepted?'':'hidden')+'></p><button class="primary" type="submit" id="reviewDelivery">راجع الفاتورة</button></form></section>'+summary()+'</div>';
 }
 function returnsPolicy() {
  return '<section class="policy-box" aria-labelledby="policyTitle"><h2 id="policyTitle">سياسة الاسترجاع</h2><details><summary>قراءة مسودة السياسة</summary><p>إذا وصل الطلب ناقصًا أو مختلفًا عما طلبت، احتفظ بمرجع الفاتورة وتواصل مع المطعم عبر <a href="https://wa.me/'+restaurant+'" target="_blank" rel="noopener">واتساب المطعم</a> لمراجعة الطلب وخيارات المعالجة.</p><p class="hint">هذه مسودة للمعاينة. يعتمد المطعم النص النهائي وشروطه قبل التشغيل.</p></details><label class="policy-check"><input type="checkbox" name="returnsPolicy" required '+(returnsAccepted?'checked':'')+'><span>قرأت سياسة الاسترجاع وأوافق عليها</span></label><p id="policyStatus" class="hint" role="status">'+(returnsAccepted?'يمكنك الآن اختيار طريقة الدفع.':'وافق على السياسة لعرض خيارات الدفع.')+'</p></section>';
@@ -172,6 +201,7 @@ function bindLocalCheckout(form) {
    if(!phone){
     $('#localOrderError').textContent='أدخل رقم جوال سعودي صحيحًا يبدأ بـ 05.';
     form.elements.phone.focus();
+    showFeedback(false,$('#localOrderError').textContent);
     return;
    }
    localPhone=phone;
@@ -181,11 +211,15 @@ function bindLocalCheckout(form) {
    localStep='pay';
   }else{
    const pay=form.elements.pay.value;
-   if(!localPhone||!state.table||!['mada','visa','mastercard'].includes(pay)) return;
+   if(!localPhone||!state.table||!['mada','visa','mastercard'].includes(pay)){
+    showFeedback(false,'أكمل بيانات الطلب واختر طريقة الدفع.');
+    return;
+   }
    state.pay=pay;
    const invoice=createInvoice(false);
    if(!saveTracking(invoice)){
     $('#localOrderError').textContent='تعذّر الحفظ داخل المتصفح. أعد المحاولة قبل إتمام الطلب.';
+    showFeedback(false,$('#localOrderError').textContent);
     return;
    }
    invoice.confirmed=true;
@@ -193,10 +227,12 @@ function bindLocalCheckout(form) {
    // This opens the customer's conversation from the checkout user gesture.
    openLocalCustomerChat(invoice);
    setScreen('invoice');
+   showFeedback(true,'تم تأكيد الدفع التجريبي.');
    return;
   }
   render();
   $('#localOrderForm').querySelector('input,select')?.focus();
+  showFeedback(true,localStep==='table'?'تم اعتماد رقم العميل.':'تم اعتماد الطاولة.');
  });
 }
 function createInvoice(delivery) {
@@ -230,7 +266,7 @@ function mountMap(pin, onPick, driver, step) {
  }
  if(onPick) map.on('click',event=>onPick([event.latlng.lat,event.latlng.lng]));
 }
-function updatePin(pin) {
+function updatePin(pin, announce = true) {
  const ok=validPin(pin);
  state.pin=ok?pin:null;
  if(marker) {marker.remove();marker=null;}
@@ -246,6 +282,7 @@ function updatePin(pin) {
  $('#locationState').classList.toggle('error',!ok);
  $('#deliveryFee').textContent=ok?money(deliveryCost(pin)):'حدّد موقعك';
  $('#total').textContent=money(subtotal()+deliveryCost(pin));
+ if(announce) showFeedback(ok,ok?'تم اعتماد موقع التوصيل.':$('#locationState').textContent);
 }
 function bindCheckout() {
  const localForm=$('#localOrderForm');
@@ -259,7 +296,7 @@ function bindCheckout() {
  });
  if(delivery){
   mountMap(state.pin,updatePin);
-  if(state.pin) updatePin(state.pin);
+  if(state.pin) updatePin(state.pin,false);
   else $('#locationState').textContent='اختر الموقع من الخريطة أو استخدم أحد الخيارات أعلاه.';
   for(const selector of ['#lat','#lng']) $(selector).addEventListener('input',()=>{
    state.pin=null;
@@ -272,11 +309,10 @@ function bindCheckout() {
  form.elements.returnsPolicy.addEventListener('change',event=>{
   returnsAccepted=event.target.checked;
   const payment=$('#deliveryPayment');
-  const submit=$('#reviewDelivery');
   payment.hidden=payment.disabled=!returnsAccepted;
-  submit.hidden=submit.disabled=!returnsAccepted;
   $('#paymentHint').hidden=!returnsAccepted;
   $('#policyStatus').textContent=returnsAccepted?'يمكنك الآن اختيار طريقة الدفع.':'وافق على السياسة لعرض خيارات الدفع.';
+  if(returnsAccepted) showFeedback(true,'تم اعتماد الموافقة على سياسة الاسترجاع.');
  });
  function updatePayment(){
   state.pay=form.elements.pay.value;
@@ -289,10 +325,14 @@ function bindCheckout() {
  });
  form.addEventListener('submit',event=>{
   event.preventDefault();
-  if(!form.elements.returnsPolicy.checked || !returnsAccepted) return;
+  if(!form.elements.returnsPolicy.checked || !returnsAccepted){
+   showFeedback(false,'وافق على سياسة الاسترجاع للمتابعة.');
+   return;
+  }
   const phone=customerNumber(form.elements.phone.value);
   if(!phone){
    $('#deliveryPhoneError').textContent='أدخل رقم جوال سعودي صحيحًا يبدأ بـ 05.';
+   showFeedback(false,$('#deliveryPhoneError').textContent);
    form.elements.phone.focus();
    return;
   }
@@ -301,10 +341,12 @@ function bindCheckout() {
   if(delivery&&!state.pin){
    $('#locationState').textContent='اعتمد موقعاً صالحاً داخل تبوك قبل المتابعة.';
    $('#locationState').classList.add('error');
+   showFeedback(false,$('#locationState').textContent);
    return;
   }
   state.invoice=createInvoice(true);
   setScreen('invoice');
+  showFeedback(true,'الفاتورة جاهزة للمراجعة.');
  });
 }
 const trackingKey = (id) => 'ameed-track-'+id;
@@ -335,10 +377,12 @@ function settleTable(hash) {
  try {
   if(!record.received) localStorage.setItem(key,JSON.stringify({...record,step:3,received:true,receivedAt:Date.now()}));
  } catch {return message('تعذّر تسجيل التسليم','أعد فتح الرمز للمحاولة مرة أخرى.');}
+ if(!record.received) showFeedback(true,'تم تسليم الطلب للطاولة.');
  const status=new URL(location.href);
  status.hash=new URLSearchParams({track:id,pay:record.pay,mode:'local'}).toString();
  return '<section class="panel handoff-result"><h1>تم تسليم الطلب للطاولة</h1><p>الطاولة '+number(record.table)+' · <bdi>AMD-'+id+'</bdi></p><a class="button primary" href="'+esc(status.href)+'">عرض حالة الطلب</a></section>';
  function message(title,description){
+  showFeedback(false,title);
   return '<section class="panel handoff-result"><h1>'+title+'</h1><p>'+description+'</p><a class="button secondary" href="./">القائمة</a></section>';
  }
 }
@@ -424,8 +468,8 @@ function trackingScreen(hash) {
   const labels=['استُلم الطلب','قيد التجهيز','جاهز للتقديم','تم تسليم الطلب للطاولة'];
   app.innerHTML='<div class="subhead"><a class="button secondary" href="./">القائمة</a><h1>حالة الطلب المحلي</h1></div><section class="panel"><h2>مرجع الطلب <bdi>AMD-'+id+'</bdi></h2><ol class="track-list">'+labels.map((label,index)=>'<li '+(index===stage?'class="current" aria-current="step"':'')+'>'+label+'</li>').join('')+'</ol><p class="hint">عرض تجريبي لحالة الطلب داخل المطعم.</p>'+(stage<2?'<button id="progress" type="button">جرّب تحديث حالة الطلب</button>':'')+'</section>';
   $('#progress')?.addEventListener('click',()=>{
-   try {localStorage.setItem(trackingKey(id),JSON.stringify({...record,step:stage+1}));render();}
-   catch {window.alert('تعذّر حفظ تحديث المعاينة.');}
+   try {localStorage.setItem(trackingKey(id),JSON.stringify({...record,step:stage+1}));render();showFeedback(true,'تم تحديث حالة الطلب.');}
+   catch {showFeedback(false,'تعذّر حفظ تحديث المعاينة.');}
   });
   return null;
  }
@@ -434,8 +478,8 @@ function trackingScreen(hash) {
  const driver=center.map((value,index)=>value+(record.pin[index]-value)*ratio);
  app.innerHTML='<div class="subhead"><a class="button secondary" href="./">القائمة</a><h1>تتبّع التوصيل</h1></div><div class="checkout"><section class="panel"><div class="tracking-heading"><h2>خريطة التوصيل</h2><span class="tracking-badge">'+statusNames[step]+'</span></div><div id="map" class="map tracking-map" aria-label="المطعم ووجهة التوصيل ومسار المندوب التجريبي"></div><ul class="map-legend" aria-label="مفتاح الخريطة"><li><i class="restaurant"></i>المطعم</li><li><i class="destination"></i>الوجهة</li>'+(step===2?'<li><i class="driver"></i>المندوب</li>':'')+'</ul><p class="hint">المسافة التقديرية '+number(distance(record.pin))+' كم. الخط المتقطع يربط المطعم بالوجهة، وموقع المندوب محاكاة.</p><div class="actions"><button type="button" id="frameTracking" class="secondary">عرض المسار كاملًا</button><a class="button secondary" href="https://www.openstreetmap.org/?mlat='+record.pin[0]+'&mlon='+record.pin[1]+'" target="_blank" rel="noopener">فتح الوجهة على الخريطة</a></div></section><section class="panel"><h2>مرجع المستلم <bdi>REC-'+id+'</bdi></h2><ol class="track-list">'+statusNames.map((name,i)=>'<li class="'+(i===step?'current':'')+'" '+(i===step?'aria-current="step"':'')+'>'+name+'</li>').join('')+'</ol><p class="notice">'+(record.received?(record.paid?'تم تأكيد الاستلام والدفع في المعاينة.':'تم تأكيد الاستلام.'):(pay==='cash'?'الدفع عند الاستلام':'الدفع بالبطاقة · محاكاة'))+'</p>'+(step<2?'<button class="secondary" id="progress">جرّب تحديث حالة الطلب</button>':step===2?'<button class="primary" id="received">'+(pay==='cash'?'تأكيد الاستلام والدفع':'تأكيد الاستلام')+'</button>':'')+'</section></div>';
  function update(change){
-  try {localStorage.setItem(trackingKey(id),JSON.stringify({...record,...change})); render();}
-  catch {window.alert('تعذّر حفظ تحديث المعاينة.');}
+  try {localStorage.setItem(trackingKey(id),JSON.stringify({...record,...change}));render();showFeedback(true,change.received?'تم تأكيد استلام الطلب.':'تم تحديث حالة الطلب.');}
+  catch {showFeedback(false,'تعذّر حفظ تحديث المعاينة.');}
  }
  $('#progress')?.addEventListener('click',()=>update({step:step+1}));
  $('#received')?.addEventListener('click',()=>update({step:3,received:true,paid:true}));
@@ -528,18 +572,19 @@ document.addEventListener('click',async event=>{
  case 'sample':updatePin([28.4188,36.6012]);break;
  case 'geo':{
   const target=$('#locationState');
-  if(!navigator.geolocation){target.textContent='المتصفح لا يدعم تحديد الموقع.';break;}
+  if(!navigator.geolocation){target.textContent='المتصفح لا يدعم تحديد الموقع.';showFeedback(false,target.textContent);break;}
   target.textContent='جارٍ تحديد موقعك…';
   navigator.geolocation.getCurrentPosition(({coords})=>{
    if(target.isConnected) updatePin([coords.latitude,coords.longitude]);
-  },()=>{if(target.isConnected) target.textContent='تعذّر تحديد الموقع. اختره من الخريطة أو أدخل الإحداثيات.';},{timeout:10000});
+  },()=>{if(target.isConnected){target.textContent='تعذّر تحديد الموقع. اختره من الخريطة أو أدخل الإحداثيات.';showFeedback(false,target.textContent);}},{timeout:10000});
   break;
  }
  case 'confirm':
-  if(state.invoice.delivery&&!state.invoice.returnsConsent) break;
-  if(!saveTracking(state.invoice)){window.alert('اسمح بحفظ بيانات المعاينة في هذا المتصفح.');break;}
+  if(!state.invoice||(state.invoice.delivery&&!state.invoice.returnsConsent)){showFeedback(false,'أكمل بيانات الطلب والموافقة المطلوبة.');break;}
+  if(!saveTracking(state.invoice)){showFeedback(false,'تعذّر حفظ الطلب في هذا المتصفح.');break;}
   state.invoice.confirmed=true;
   render();
+  showFeedback(true,'تم تأكيد الطلب في المعاينة.');
   break;
  case 'copy':
   try {await navigator.clipboard.writeText(trackLink(state.invoice));$('#copyStatus').textContent='تم نسخ رابط التتبع.';}

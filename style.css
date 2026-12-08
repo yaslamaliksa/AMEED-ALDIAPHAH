@@ -6,3 +6,72 @@
 .checkout-steps{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:0 0 18px}.checkout-steps li{display:flex;align-items:center;gap:8px;padding:8px 12px;color:var(--muted);border:1px solid var(--line);border-radius:12px;font-size:14px}.checkout-steps li span{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#f2e5dc}.checkout-steps [aria-current]{color:white;background:var(--wine);border-color:var(--wine)}.checkout-steps [aria-current] span{color:var(--wine);background:#ffc471}.checkout-steps .completed{color:var(--wine);background:#fff1dc}.handoff-code,.handoff-result{text-align:center}.handoff-code img{max-width:100%;height:auto;display:block;margin:7px auto;image-rendering:pixelated}.handoff-result{max-width:680px;margin:25px auto}.handoff-result h1{color:var(--wine)}
 .handoff-code{display:grid;grid-template-columns:1fr auto;align-items:center;gap:18px;text-align:right;margin:0 0 16px;background:#fff4e4;border-color:#edc68e}.handoff-code canvas{display:block;background:#fff;width:178px;height:178px;max-width:100%;border:1px solid var(--line);border-radius:8px}.handoff-code p{margin:7px 0}.handoff-code h2{color:var(--wine)}@media(max-width:560px){.handoff-code{grid-template-columns:1fr;text-align:center}.handoff-code canvas{grid-row:1;margin:auto}}
 .policy-box{margin:20px 0 13px;padding:16px;border:1px solid #edc68e;border-radius:14px;background:#fff7ea}.policy-box h2{margin-bottom:10px}.policy-box summary{cursor:pointer;color:var(--wine);font-weight:600}.policy-box details p{margin:8px 0}.policy-box a{color:var(--wine)}.policy-check{display:flex;align-items:center;gap:10px;margin-top:14px;min-height:38px;font-weight:600;cursor:pointer}.policy-check input{width:21px;height:21px;flex:none;accent-color:var(--wine)}.policy-box #policyStatus{margin:3px 0 0}.tracking-heading{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap;margin-bottom:12px}.tracking-heading h2{margin:0}.tracking-badge{background:#edf5ef;color:#17533f;border-radius:18px;padding:7px 11px;font-size:13px;font-weight:700}.tracking-map{height:340px}.map-legend{list-style:none;display:flex;flex-wrap:wrap;gap:9px 16px;padding:0;margin:13px 0;font-size:13px}.map-legend li{display:flex;align-items:center;gap:6px}.map-legend i{border-radius:50%;width:12px;height:12px;background:var(--wine)}.map-legend .destination{background:#b36b00}.map-legend .driver{background:#176b57}@media(max-width:600px){.tracking-map{height:285px}}
+
+.hero-emblem {
+ position:absolute;
+ inset-inline-end:6%;
+ inset-block-end:10%;
+ width:clamp(140px,34%,340px);
+ filter:drop-shadow(0 1px 0 #ffc78496) drop-shadow(0 -1px 1px #230711);
+ opacity:.76;
+ pointer-events:none;
+}
+.hero > div {position:relative}
+@media (max-width:640px) {
+ .hero-emblem {inset-block-end:6%;inset-inline-end:5%;opacity:.59}
+}
+.feedback {
+ position:fixed;
+ top:auto;
+ bottom:calc(18px + env(safe-area-inset-bottom));
+ left:50%;
+ right:auto;
+ margin:0;
+ transform:translateX(-50%);
+ z-index:2000;
+ width:max-content;
+ max-width:calc(100vw - 26px);
+ display:flex;
+ align-items:center;
+ gap:12px;
+ padding:10px 12px;
+ color:#17231c;
+ background:#fff;
+ border:1px solid #e6e7e5;
+ border-radius:15px;
+ box-shadow:0 12px 35px #220e2140;
+ font-weight:700;
+ pointer-events:none;
+ animation:feedback-in .24s ease-out;
+}
+.feedback[hidden] {display:none}
+.feedback svg {
+ flex:none;
+ width:40px;
+ height:40px;
+ padding:6px;
+ border-radius:8px;
+ background:#137746;
+ fill:none;
+ stroke:#fff;
+ stroke-width:2.75;
+ stroke-linecap:round;
+ stroke-linejoin:round;
+ animation:feedback-mark .36s ease-out;
+}
+.feedback[data-result="error"] svg {background:#b52233}
+.feedback path {stroke-dasharray:1;animation:feedback-draw .35s .08s both}
+@keyframes feedback-in {
+ from {opacity:0;transform:translate(-50%,12px)}
+}
+@keyframes feedback-mark {
+ from {transform:scale(.68)}
+ 70% {transform:scale(1.08)}
+}
+@keyframes feedback-draw {
+ from {stroke-dashoffset:1}
+ to {stroke-dashoffset:0}
+}
+@media (prefers-reduced-motion:reduce) {
+ .feedback,.feedback svg,.feedback path {animation:none}
+}
